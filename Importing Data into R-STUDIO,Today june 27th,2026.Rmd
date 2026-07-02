@@ -1,0 +1,408 @@
+---
+title: "Importing data into R"
+author: "Sherrifdeen Ahmed"
+date: "2026-06-09"
+output: html_document
+---
+
+```{r}
+#install.packages("readxl")
+```
+
+
+```{r}
+library("readxl")
+```
+
+```{r}
+install.packages("lubridate")
+```
+```{r}
+library("lubridate")
+```
+```{r}
+install.packages("ggplot2")
+```
+```{r}
+library("ggplot2")
+```
+
+```{r}
+#import the csv file using read.csv()
+sales <- read.csv(file.choose())
+```
+
+
+```{r}
+# show the structure of the sales data_frame
+str(sales)
+```
+```{r}
+# show the first 10 records 
+View(head(sales,10))
+```
+
+```{r}
+# import lubridate
+library("lubridate")
+```
+
+```{r}
+library("dplyr")
+```
+
+
+```{r}
+# convert order_date to date type using lubridate
+sales$order_date <- dmy(sales$order_date)
+str(sales)
+```
+```{r}
+# get the number of transactions
+summarise(sales,count = n())
+```
+
+```{r}
+#what is the average price of product
+summarize(sales,avg_price = mean(sales$price))
+```
+
+```{r}
+#classwork
+#show the highest quantity in the sales data_frame
+summarise(sales,quantity = max(sales$quantity))
+```
+
+```{r}
+#creating new columns
+# create a amount column that contains
+# the product of quantity and price
+sales <- mutate(sales,amount = sales$price * sales$quantity)
+```
+
+```{r}
+#show some of the columns
+select(sales,order_date,quantity,price,amount)
+```
+
+```{r}
+library("dplyr")
+```
+
+
+```{r}
+library("lubridate")
+```
+
+
+```{r}
+#filter transaction country from USA
+filter(sales,country == "USA")
+```
+
+```{r}
+#filter for payment type is cash
+filter(sales,paymt_type == "Cash")
+```
+```{r}
+#show all transaction from Canada and usa
+filter(sales,country == "Canada" |country == "USA")
+filter(sales,country %in% c("Canada","USA"))
+```
+```{r}
+#classwork
+#show the total number of transactions from canada
+count(sales,country == "Canada")
+```
+
+
+
+
+
+```{r}
+#arrange
+#used for sort data
+#sort data data using the amount column 
+#from highest to lowest
+arrange(sales,desc(amount))
+```
+```{r}
+#show the top 5 highest sales in terms of amount
+head(arrange(sales,desc(amount)),5)
+```
+```{r}
+#create the following columns in 
+#the scales data_frame
+# 1)year 2)month 3)day
+sales <- mutate(sales,
+                year = year(order_date),
+                month = month(order_date, label = T,abbr = T),
+                day = wday(order_date,label = T,abbr = T)
+              )
+          View(sales)
+```
+
+```{r}
+# %>% pipe operators
+# show the total sales for each year in the dataframe
+sales %>% group_by(year) %>%
+summarise(totals = sum(amount))
+```
+
+```{r}
+#show distinct country
+sales %>% distinct(country)
+sales %>% distinct(category)
+```
+
+
+```{r}
+#show the number of distinct country
+
+```
+
+```{r}
+#rename quantity to qty
+sales <- sales %>% rename(qty = quantity)
+str(sales)
+```
+
+```{r}
+#rename amount to revenue 
+sales <- sales %>% rename(revenue = amount)
+str(sales)
+```
+```{r}
+#relocate
+sales <- sales %>%
+  relocate(year,.after = order_date)
+str(sales)
+```
+
+```{r}
+sales <- sales %>% 
+  relocate(month,.after = year)
+str(sales)
+View(sales)
+```
+```{r}
+sales <- sales %>% 
+  relocate(day,.after = month)
+str(sales)
+```
+
+
+
+```{r}
+#create a new column called is_weekend
+#The column should contain weekend if transactions occured
+# during Saturday or Sunday,weekday otherwise
+sales <- sales %>% 
+  mutate(is_weekend = case_when(
+    day %in% c("Sat","Sun") ~ "weekend",
+    TRUE ~ "weekday")) %>% 
+      relocate(is_weekend,.after = day)
+  str(sales)
+  View(sales)
+```
+
+```{r}
+# or
+sales <- sales %>% 
+  mutate(is_weekend = if_else(
+    day%in% c("Sat","Sun"),
+    "weekend","weekday"
+  )) %>% relocate(is_weekend,.after = day)
+str(sales)
+View(sales)
+```
+
+```{r}
+#create a new column called quarter
+#which represents the quarter of the month
+sales <- sales %>% 
+  mutate(quarter = paste("Q",quarter(order_date))) %>% 
+  relocate(quarter,.after = month)
+str(sales)
+View(sales)
+```
+```{r}
+#show the total sales foe each month of the year 2020
+sales %>% 
+  filter(year == 2020) %>% 
+   group_by(month) %>% 
+  summarise(revenue = sum(revenue))
+```
+
+
+```{r}
+#show the total number of transactions and the total number
+# of unique custormers
+sales %>% 
+  summarise(count = n(),
+unique_custormers = n_distinct(name))
+```
+
+
+```{r}
+#show the top 5 custormers in terms of revenue generated
+sales %>% 
+  group_by(name) %>% 
+  summarise(revenue = sum(revenue)) %>% 
+  slice_max(revenue, n=5)
+```
+
+
+```{r}
+#show the country with the highest number of orders 
+sales %>%
+  group_by(country) %>% 
+  summarise(total_qty = sum(qty)) %>% 
+  slice_max(total_qty, n=1)
+```
+
+```{r}
+#show the total sales by each category arrange descending
+sales %>% 
+  group_by(category) %>% 
+  summarise(total_rev = sum(revenue)) %>% 
+  arrange(desc(total_rev))
+```
+
+```{r}
+#show the percentage of contribution of each category to the total revenue
+sales %>% 
+  group_by(category) %>% 
+  summarise(revenue = sum(revenue)) %>% 
+  mutate(pct_cont = round(revenue/sum(revenue) * 100,2))
+```
+
+```{r}
+# Column chart
+# Total sales by year
+sales %>%
+group_by(year) %>%
+summarise(rev = sum(revenue)) %>% 
+  ggplot(aes(x =reorder(year,-rev),y=rev,fill = year)) + geom_col()
+  
+```
+
+```{r}
+#Bar chart
+# Total sales by country
+sales %>%
+  group_by(country)%>%
+  summarise(amount = sum(revenue)) %>%
+  ggplot(aes(x =reorder(country, - amount), y = amount, fill = country)) +
+  geom_bar(stat = "identity") + coord_flip()
+```
+
+```{r}
+# Create a histogram
+# revenue column 
+sales %>%
+  ggplot(aes(x =revenue)) +
+  geom_histogram(bins = 10,fill = "steelblue",color ="white") +
+  labs(
+    title="Histogram of Revenue",
+    x = rev)
+```
+
+```{r}
+write.csv(data.frame,"filename.csv")
+# save the sales dataframe into your 
+# filter as a csv file
+write.csv(sales,"sales_modified.csv")
+```
+
+```{r}
+#I visualize the top 5 months in
+# the year 2020 based on sales using 
+# column chart
+sales %>%
+  filter(year ==2020)%>%
+  group_by(month)%>%
+  summarise(rev = sum(revenue)) %>%
+  arrange(desc(rev)) %>%
+  slice_head(n=5)%>%
+  ggplot(aes(x =month,y =rev,fill = month)) + geom_col() +
+  labs(
+    title = "top % months in 2020",
+    x ="month",
+    y= "revenue"
+    ) +
+  geom_text(aes(label =round(rev,2)),
+            vjust =-0.2,size = 4)
+```
+
+
+
+```{r}
+#I visualize the top 5 months in
+# the year 2020 based on sales using 
+# column chart
+sales %>%
+  filter(year ==2020)%>%
+  group_by(month)%>%
+  summarise(rev = sum(revenue)) %>%
+  arrange(desc(rev)) %>%
+  slice_head(n=5)%>%
+  ggplot(aes(x = reorder(month,rev),y =rev,fill = month)) + geom_col() +
+  labs(
+    title = "top % months in 2020",
+    x ="month",
+    y= "revenue"
+    ) +
+  geom_text(aes(label =round(rev,2)),
+            vjust =-0.2,size = 4)
+```
+
+
+
+```{r}
+sales %>%
+  filter(year==2019,month=="Feb") %>%
+  group_by(day) %>%
+  summarise(amount=sum(revenue)) %>%
+  ggplot(aes(x=reorder(day,amount),y=amount,fill = day))+
+  geom_col()+
+  geom_text(aes(label =paste0("$",amount)),vjust= -0.2,size = 3)
+```
+
+```{r}
+sales %>%
+  ggplot(aes(x=price))+
+  geom_histogram(bins =20,fill="steelblue",
+                 color="white")+
+  labs(title = "PRICE HISTOGRAM",
+       x="price",
+       y="Bin Count")
+```
+
+```{r}
+sales %>%
+  ggplot(aes(x=paymt_type,y=revenue))+
+  geom_boxplot(fill="Orange",colour="White")
+```
+
+```{r}
+# Show the relationship between price and revenue,using scatterplot
+sales %>%
+  ggplot(aes(x=price,y=revenue))+
+  geom_point(color="green")+
+  geom_smooth(method = "lm")+
+  labs(title = "correlation Between price and revenue",
+       x="price",
+       y="revenue")
+```
+
+```{r}
+#show the boxplot of price against  channels and country using facet_wrap()
+sales %>%
+  ggplot(aes(x=channel,y=price,fill = channel))+
+  facet_wrap(~country)+
+  labs(title = "summary statistics of price vs channels",
+       x="channel",
+       y="price")
+```
+
